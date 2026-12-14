@@ -1,0 +1,19 @@
+{
+    "branch": "01",
+    "product": 3,
+    "subProduct": 4,
+    "client": "",
+    "operationData": [
+        { "itemCode": 1, "value": "Prueba de carga: Validação Inicial" },
+        { "itemCode": 3, "value": "Un descripcion cualquiera" },
+        { "itemCode": 2, "value": "2026/12/10" }
+    ],
+    "resolvers": [
+        { "taskCode": 16, "department": "9", "order": 1 },
+        { "taskCode": 17, "department": "18", "order": 1 },
+        { "taskCode": 18, "department": "9", "order": 1 },
+        { "taskCode": 19, "department": "9", "order": 1 },
+        { "taskCode": 20, "department": "18", "order": 1 },
+        { "taskCode": 21, "department": "9", "order": 1 }
+    ]
+}
