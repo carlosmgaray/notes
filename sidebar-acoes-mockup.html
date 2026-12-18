@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBC — Sidebar: opções para Ações</title>
+<style>
+  :root{
+    --sb-top:#0a1230; --sb-mid:#0f2a6b; --sb-bot:#5a78b4;
+    --primary:#1d4ed8; --badge:#22c3ee; --txt:#e8eefc; --muted:#9fb3dc;
+    --page:#eef0f5; --ink:#1b2333; --line:#e3e6ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--page);color:var(--ink)}
+  svg{flex:none}
+  .ic{width:18px;height:18px}
+  .ic-sm{width:14px;height:14px}
+
+  .layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+  nav.opts{background:#fff;border-right:1px solid var(--line);padding:14px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+  nav.opts .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a93a6;margin:14px 8px 6px}
+  nav.opts .grp:first-child{margin-top:2px}
+  nav.opts button{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:9px 10px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink);margin-bottom:2px}
+  nav.opts button:hover{background:#f1f4fb}
+  nav.opts button.on{background:#e8efff;border-color:#c7d6ff;font-weight:600}
+  .toggles{display:flex;flex-direction:column;gap:10px;padding:14px 8px 4px;border-top:1px solid var(--line);margin-top:14px;font-size:13px}
+  .toggles label{display:flex;gap:8px;align-items:center;cursor:pointer}
+  main{padding:20px;height:100vh}
+
+  .frame{position:relative;display:flex;width:100%;height:100%;min-height:560px;border-radius:14px;overflow:hidden;box-shadow:0 10px 34px rgba(15,30,70,.18);background:#fbf8ef}
+
+  /* ---------- Sidebar ---------- */
+  .sb{width:290px;flex:none;background:linear-gradient(180deg,var(--sb-top) 0%,var(--sb-mid) 55%,var(--sb-bot) 100%);color:var(--txt);display:flex;flex-direction:column}
+  .sb.collapsed{width:72px}
+  .scroll{flex:1;overflow-y:auto;padding:12px 10px 16px}
+  .scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:3px}
+  .row{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14px;line-height:1.25;user-select:none}
+  .collapsed .row{justify-content:center;padding:10px 0}
+  .row:hover{background:rgba(255,255,255,.08)}
+  .row.active{background:var(--primary)}
+  .row.active:hover{background:var(--primary)}
+  .row .ic{opacity:.92}
+  .row .lbl{flex:1;min-width:0}
+  .row .sub{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+  .chev{width:14px;height:14px;opacity:.8;transition:transform .15s}
+  .chev.closed{transform:rotate(180deg)}
+  .badge{background:var(--badge);color:#062033;font-size:11.5px;font-weight:700;min-width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
+  .sec{font-size:11px;font-weight:700;letter-spacing:.08em;color:#7fa2ff;margin:18px 10px 6px}
+  .sec .light{font-weight:500;color:var(--muted);letter-spacing:.02em;text-transform:none;margin-left:4px}
+  .sec.sm{color:var(--muted);font-size:10.5px;margin:12px 12px 2px}
+  .child{padding-left:30px}
+  .row.small{font-size:13px;min-height:34px;padding-top:6px;padding-bottom:6px}
+  .divider{height:1px;background:rgba(255,255,255,.12);margin:14px 6px}
+  .sim{opacity:.72}
+  .plusbtn{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer;flex:none;padding:0}
+  .plusbtn:hover{background:rgba(255,255,255,.26)}
+  .plusbtn.ghost{opacity:0;transition:opacity .12s}
+  .row:hover .plusbtn.ghost{opacity:1}
+  .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin:8px 0 4px;background:#fff;color:var(--primary);font:inherit;font-weight:700;font-size:14px;border-radius:10px;cursor:pointer;border:none}
+  .cta:hover{background:#eef3ff}
+  .cta-round{width:44px;height:44px;border-radius:12px;margin:8px auto 4px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 8px 8px}
+  .chip{font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.3);cursor:pointer}
+  .chip:hover{background:rgba(255,255,255,.1)}
+  .chip.on{background:#fff;color:var(--sb-mid);font-weight:700;border-color:#fff}
+  .footer-drawer{border-top:1px solid rgba(255,255,255,.18);background:rgba(8,16,45,.5);padding:6px 10px}
+  .footer-drawer .inner{max-height:240px;overflow:auto}
+  .link{display:block;font-size:12.5px;color:#bcd0ff;cursor:pointer;margin:6px 10px;padding:4px 0;background:none;border:none;font-family:inherit;text-align:left}
+  .link:hover{text-decoration:underline}
+  .bottom-cta{padding:10px}
+
+  /* popovers */
+  .pop{position:absolute;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px;z-index:20;width:270px;max-height:420px;overflow:auto}
+  .pop.wide{width:480px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-content:start}
+  .pop.wide input{grid-column:1/-1}
+  .pop .col{min-width:0}
+  .pop .ph{font-size:11px;font-weight:700;color:#7b8497;text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 4px}
+  .pop .pi{display:flex;gap:8px;align-items:center;padding:8px;border-radius:7px;font-size:13.5px;cursor:pointer}
+  .pop .pi:hover{background:#f0f4ff;color:var(--primary)}
+  .pop .pi.muted{cursor:default;color:#5b6478}
+  .pop .pi.muted:hover{background:none;color:#5b6478}
+  .pop .pi .cnt{margin-left:auto;font-size:12px;color:#7b8497}
+  .pop input,.modal input{width:100%;padding:9px 11px;border:1px solid #cfd5e3;border-radius:8px;font:inherit;font-size:13px;margin-bottom:4px;outline:none}
+  .pop input:focus,.modal input:focus{border-color:var(--primary)}
+  .empty{padding:10px 8px;font-size:13px;color:#7b8497}
+
+  /* content */
+  .content{flex:1;padding:22px 24px;overflow:hidden}
+  .content .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .content h4{margin:0;font-size:24px}
+  .bar{display:flex;gap:8px;margin-bottom:10px}
+  .pill{font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid #cfd5e3;background:#fff}
+  .pill.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
+  .ccard{background:#fff;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:13px;line-height:1.5}
+  .ccard b{font-size:15px}.ccard .s{color:#7b8497}.ccard .o{color:#ea580c;font-weight:600}
+  .splitbtn{display:inline-flex;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .splitbtn button{display:inline-flex;align-items:center;gap:6px;border:none;background:var(--primary);color:#fff;height:36px;padding:0 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+  .splitbtn button:hover{background:#1a43bd}
+  .splitbtn button+button{border-left:1px solid rgba(255,255,255,.3);padding:0 10px}
+
+  /* modal */
+  .overlay{position:absolute;inset:0;background:rgba(10,18,48,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+  .modal{background:#fff;border-radius:14px;width:620px;max-height:560px;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal .mh b{font-size:16px}
+  .modal .mb{padding:14px 18px 18px;overflow:auto}
+  .modal input{font-size:14px;padding:10px 12px;margin-bottom:6px}
+  .mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .mcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center}
+  .mcard:hover{border-color:var(--primary);background:#f6f8ff}
+  .mcard .ic{color:var(--primary)}
+  .mcard b{display:block;font-size:13.5px}
+  .mcard span{font-size:11.5px;color:#7b8497}
+  .mdept{font-size:11px;font-weight:700;color:#7b8497;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+  .x{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;border-radius:8px;color:#7b8497}
+  .x:hover{background:#f1f3f8}
+  .toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;font-size:13px;padding:9px 14px;border-radius:8px;z-index:60;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="opts" id="optsNav"></nav>
+  <main><div class="frame" id="frame"></div></main>
+</div>
+
+<script>
+/* ---------------- Data ---------------- */
+const DEPTS = [
+  { id:'compliance', label:'Compliance', flows:[
+    { id:'ext', filter:'Gestão de Normativos Externos', action:'Nova Normativa Externa', count:15 },
+    { id:'int', filter:'Gestão de Normativos Internos', action:'Nova Normativa Interna', count:4 },
+    { id:'ci',  filter:'Controles Internos', action:'Novo Controle Interno', count:7, sim:true },
+    { id:'cli', filter:'Gestão de Clientes', action:'Novo Cliente', count:3, sim:true },
+    { id:'usr', filter:'Gestão de Usuários', action:'Novo Usuário', count:0, sim:true },
+  ]},
+  { id:'auditoria', label:'Auditoria', flows:[
+    { id:'apt', filter:'Apontamentos de Auditoria', action:'Novo Apontamento Auditoria', count:21 },
+    { id:'ai',  filter:'Auditoria Interna', action:'Nova Auditoria Interna', count:2, sim:true },
+  ]},
+  { id:'riscos', label:'Riscos', sim:true, flows:[
+    { id:'rop', filter:'Riscos Operacionais', action:'Novo Risco Operacional', count:5, sim:true },
+    { id:'rpl', filter:'Planos de Ação', action:'Novo Plano de Ação', count:1, sim:true },
+  ]},
+];
+
+const OPTIONS = [
+  { key:'mirror',     group:'Dentro do sidebar',            title:'1. Acordeão espelho' },
+  { key:'subheaders', group:'Dentro do sidebar',            title:'2. Subtítulos fixos' },
+  { key:'tabs',       group:'Dentro do sidebar',            title:'3. Chips de departamento' },
+  { key:'recents',    group:'Dentro do sidebar',            title:'4. Recentes + "Todas as ações"' },
+  { key:'footer',     group:'Dentro do sidebar',            title:'5. Gaveta fixa no rodapé' },
+  { key:'deptplus',   group:'Integrado aos departamentos',  title:'6. "+" no departamento' },
+  { key:'flowplus',   group:'Integrado aos departamentos',  title:'7. "+" em cada fluxo (hover)' },
+  { key:'topcta',     group:'Botão único',                  title:'8. "Nova operação" no topo' },
+  { key:'launcher',   group:'Botão único',                  title:'9. Lançador em modal' },
+  { key:'flyout',     group:'Botão único',                  title:'10. Flyout lateral "Ações"' },
+  { key:'header',     group:'Fora do sidebar',              title:'11. Botão no cabeçalho' },
+];
+
+/* ---------------- State ---------------- */
+const S = { opt:0, scale:false, collapsed:false, pop:null, anchor:null, modal:false, q:'', chip:null, toast:null, drawer:false,
+  openFilters:{compliance:true, auditoria:true, riscos:false},
+  openActs:{compliance:true, auditoria:false, riscos:false},
+  recents:['ext','apt','int'] };
+
+/* ---------------- Icons ---------------- */
+const svg = (d, cls='ic', sw=2) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  inbox:  svg('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>'),
+  chart:  svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4M12 16V8M16 16v-6"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  doc:    svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>'),
+  docSm:  svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>','ic-sm'),
+  plus:   svg('<path d="M12 5v14M5 12h14"/>','ic',2.4),
+  plusSm: svg('<path d="M12 5v14M5 12h14"/>','ic-sm',2.6),
+  right:  svg('<path d="M9 6l6 6-6 6"/>','ic-sm',2.4),
+  down:   svg('<path d="M6 9l6 6 6-6"/>','ic-sm',2.4),
+  zap:    svg('<path d="M13 2L3 14h9l-1 8 10-12h-9z"/>'),
+  clock:  svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  close:  svg('<path d="M6 6l12 12M18 6L6 18"/>','ic'),
+};
+const chev = open => svg('<path d="M6 15l6-6 6 6"/>', 'chev' + (open ? '' : ' closed'), 2.4);
+
+/* ---------------- Helpers ---------------- */
+const depts = () => DEPTS.filter(d => S.scale || !d.sim).map(d => ({...d, flows:d.flows.filter(f => S.scale || !f.sim)}));
+const allFlows = () => depts().flatMap(d => d.flows.map(f => ({...f, dept:d})));
+const sum = d => d.flows.reduce((a,f)=>a+f.count,0);
+const badge = n => n ? `<span class="badge">${n>99?'99+':n}</span>` : '';
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const manyActions = () => allFlows().length > 8;
+
+/* place: 'side' = to the right of anchor, 'below' = under anchor, 'below-right' = under anchor aligned right */
+const popAttrs = (key, place) => `data-act="pop" data-pop="${key}" data-place="${place}"`;
+
+function actionRow(f, cls='child'){
+  return `<div class="row ${cls} ${f.sim?'sim':''}" data-act="create" data-id="${f.id}">${I.plus}<span class="lbl">${f.action}</span></div>`;
+}
+
+function popList(list, {search=false, wide=false, filters=false}={}){
+  const q = S.q.toLowerCase();
+  let html = search ? `<input id="popSearch" placeholder="Buscar ação…" value="${esc(S.q)}">` : '';
+  let any = false;
+  list.forEach(d=>{
+    const fl = d.flows.filter(f => !q || f.action.toLowerCase().includes(q) || d.label.toLowerCase().includes(q));
+    if(!fl.length) return;
+    any = true;
+    let block = '';
+    if(filters) block += `<div class="ph">Filtrar</div>` + d.flows.map(f=>`<div class="pi muted">${I.docSm}<span>${f.filter}</span><span class="cnt">${f.count}</span></div>`).join('');
+    block += `<div class="ph">${filters ? 'Nova operação' : d.label}</div>` + fl.map(f=>`<div class="pi" data-act="create" data-id="${f.id}">${I.plusSm}<span>${f.action}</span></div>`).join('');
+    html += wide ? `<div class="col">${block}</div>` : block;
+  });
+  if(!any) html += '<div class="empty">Nenhuma ação encontrada</div>';
+  return html;
+}
+
+/* ---------------- Sidebar pieces ---------------- */
+function topNav(){
+  if(S.collapsed) return `<div class="row active" title="Minha Caixa de Entrada">${I.inbox}</div><div class="row" title="Consultas e Relatórios">${I.chart}</div>`;
+  return `<div class="row active">${I.inbox}<span class="lbl">Minha Caixa de Entrada</span></div>
+          <div class="row">${I.chart}<span class="lbl">Consultas e Relatórios</span></div>`;
+}
+
+function filtersSection(opts={}){
+  const ds = depts();
+  if(S.collapsed){
+    return '<div class="divider"></div>' + ds.map(d=>
+      `<div class="row ${d.sim?'sim':''}" title="${d.label}" ${opts.deptPlus ? popAttrs('dept-'+d.id,'side') : ''}>${I.folder}</div>`).join('');
+  }
+  let h = `<div class="sec">DEPARTAMENTOS</div>`;
+  ds.forEach(d=>{
+    const open = S.openFilters[d.id];
+    const plus = opts.deptPlus ? `<button class="plusbtn" ${popAttrs('dept-'+d.id,'side')} title="Nova operação em ${d.label}">${I.plusSm}</button>` : '';
+    h += `<div class="row ${d.sim?'sim':''}" data-act="toggleF" data-id="${d.id}">${I.folder}<span class="lbl">${d.label}</span>${!open?badge(sum(d)):''}${plus}${chev(open)}</div>`;
+    if(open) d.flows.forEach(f=>{
+      const fp = opts.flowPlus ? `<button class="plusbtn ghost" data-act="create" data-id="${f.id}" title="${f.action}">${I.plusSm}</button>` : '';
+      h += `<div class="row child ${f.sim?'sim':''}">${I.doc}<span class="lbl">${f.filter}</span>${badge(f.count)}${fp}</div>`;
+    });
+  });
+  return h;
+}
+
+const collapsedPlus = (mode='pop') =>
+  `<div class="divider"></div><div class="row" title="Ações" ${mode==='modal' ? 'data-act="modal"' : popAttrs('all','side')}>${I.plus}</div>`;
+
+/* ---------------- Option renderers ---------------- */
+const R = {
+  mirror(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus()};
+    let h = filtersSection() + `<div class="divider"></div><div class="sec">AÇÕES</div>`;
+    depts().forEach(d=>{
+      const open = S.openActs[d.id];
+      h += `<div class="row ${d.sim?'sim':''}" data-act="toggleA" data-id="${d.id}">${I.folder}<span class="lbl">${d.label}</span>${chev(open)}</div>`;
+      if(open) h += d.flows.map(f=>actionRow(f)).join('');
+    });
+    return {mid:h};
+  },
+  subheaders(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus()};
+    let h = filtersSection() + `<div class="divider"></div><div class="sec">AÇÕES</div>`;
+    depts().forEach(d=>{ h += `<div class="sec sm">${d.label.toUpperCase()}</div>` + d.flows.map(f=>actionRow(f,'small')).join(''); });
+    return {mid:h};
+  },
+  tabs(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus()};
+    const ds = depts(); const sel = ds.find(d=>d.id===S.chip) || ds[0];
+    let h = filtersSection() + `<div class="divider"></div><div class="sec">AÇÕES</div><div class="chips">`
+      + ds.map(d=>`<span class="chip ${d.id===sel.id?'on':''}" data-act="chip" data-id="${d.id}">${d.label}</span>`).join('') + `</div>`;
+    return {mid: h + sel.flows.map(f=>actionRow(f,'')).join('')};
+  },
+  recents(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus('modal')};
+    const fl = allFlows();
+    const rec = S.recents.map(id=>fl.find(f=>f.id===id)).filter(Boolean).slice(0,3);
+    let h = filtersSection() + `<div class="divider"></div><div class="sec">AÇÕES<span class="light">recentes</span></div>`;
+    h += rec.map(f=>`<div class="row" data-act="create" data-id="${f.id}">${I.clock}<span class="lbl">${f.action}<span class="sub">${f.dept.label}</span></span></div>`).join('');
+    h += `<button class="link" data-act="modal">Todas as ações (${fl.length}) →</button>`;
+    return {mid:h};
+  },
+  footer(){
+    if(S.collapsed) return {mid:filtersSection(), bottom:`<div style="padding:6px 10px 10px">${collapsedPlus().replace('<div class="divider"></div>','')}</div>`};
+    let inner = '';
+    if(S.drawer) depts().forEach(d=>{
+      const open = S.openActs[d.id];
+      inner += `<div class="row ${d.sim?'sim':''}" data-act="toggleA" data-id="${d.id}">${I.folder}<span class="lbl">${d.label}</span>${chev(open)}</div>`;
+      if(open) inner += d.flows.map(f=>actionRow(f)).join('');
+    });
+    return {mid:filtersSection(), bottom:`<div class="footer-drawer"><div class="row" data-act="drawer">${I.zap}<span class="lbl"><b>Ações</b></span>${chev(S.drawer)}</div><div class="inner">${inner}</div></div>`};
+  },
+  deptplus(){ return {mid:filtersSection({deptPlus:true})}; },
+  flowplus(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus()};
+    return {mid:filtersSection({flowPlus:true})};
+  },
+  topcta(){
+    if(S.collapsed) return {top:`<button class="cta cta-round" ${popAttrs('all','side')} title="Nova operação">${I.plus}</button>`, mid:filtersSection()};
+    return {top:`<button class="cta" ${popAttrs('all','below')}>${I.plus}<span>Nova operação</span></button>`, mid:filtersSection()};
+  },
+  launcher(){
+    if(S.collapsed) return {mid:filtersSection()+collapsedPlus('modal')};
+    return {mid:filtersSection(), bottom:`<div class="bottom-cta"><button class="cta" data-act="modal">${I.plus}<span>Nova operação</span></button></div>`};
+  },
+  flyout(){
+    const active = S.pop==='fly' ? 'active' : '';
+    if(S.collapsed) return {mid:filtersSection()+`<div class="divider"></div><div class="row ${active}" ${popAttrs('fly','side')} title="Ações">${I.zap}</div>`};
+    return {mid:filtersSection()+`<div class="divider"></div><div class="row ${active}" ${popAttrs('fly','side')}>${I.zap}<span class="lbl">Ações</span>${I.right}</div>`};
+  },
+  header(){ return {mid:filtersSection(), header:true}; },
+};
+
+/* ---------------- Popover / content / modal ---------------- */
+function popover(){
+  if(!S.pop || !S.anchor) return '';
+  const a = S.anchor, fr = document.getElementById('frame').getBoundingClientRect(), FW = fr.width, FH = fr.height;
+  let html, cls = 'pop', est;
+  if(S.pop.startsWith('dept-')){
+    const d = depts().find(x=>'dept-'+x.id===S.pop);
+    if(!d) return '';
+    html = popList([d], {filters:S.collapsed});
+  } else if(S.pop==='fly'){
+    cls += ' wide'; html = popList(depts(), {search:manyActions(), wide:true});
+  } else {
+    html = popList(depts(), {search:manyActions()});
+  }
+  const width = cls.includes('wide') ? 480 : 270;
+  est = Math.min(420, 60 + allFlows().length * 40);
+  let style = '';
+  if(a.place==='side'){
+    const left = Math.min(a.right + 8, FW - width - 8);
+    style = a.top + est > FH - 10 ? `left:${left}px;bottom:${Math.max(10, FH - a.bottom)}px` : `left:${left}px;top:${a.top}px`;
+  } else if(a.place==='below-right'){
+    style = `right:${FW - a.right}px;top:${a.bottom + 6}px`;
+  } else {
+    style = `left:${a.left}px;top:${a.bottom + 6}px;width:${Math.max(width, a.right - a.left)}px`;
+  }
+  return `<div class="${cls}" style="${style}">${html}</div>`;
+}
+
+function content(withHeaderBtn){
+  const btn = withHeaderBtn
+    ? `<span class="splitbtn"><button data-act="create" data-id="ext">${I.plusSm}<span>Nova operação</span></button><button ${popAttrs('all','below-right')} title="Mais ações">${I.down}</button></span>`
+    : '';
+  return `<div class="content">
+    <div class="head"><h4>Acompanhamento</h4>${btn}</div>
+    <div class="bar"><span class="pill on">Todos</span><span class="pill">ATIVO · 50</span><span class="pill">FINALIZADO</span></div>
+    <div class="bar"><span class="pill on">Todos</span><span class="pill">Vence hoje</span><span class="pill">Vencidos</span></div>
+    <div style="font-size:12px;color:#7b8497;margin:8px 0 12px">Mostrando 10 de 50 seguimentos</div>
+    <div class="ccard"><b>Test 918410</b><div class="s">Gestão Control Interno · Controles Internos</div><div class="o">Executar tratativas, registrar…</div><div class="s"># OP-03-04-261218-0001 · COMPLIANCE E PLD-FT</div></div>
+    <div class="ccard" style="border-left-color:#f472b6"><b>Test 223902</b><div class="s">Gestão Control Interno · Controles Internos</div><div class="o">Executar tratativas, registrar…</div><div class="s"># OP-03-04-261217-0001 · COMPLIANCE E PLD-FT</div></div>
+    <div class="ccard" style="border-left-color:#a3a3a3"><b>Test 174242</b><div class="s">Gestão de Normativos Internos</div><div class="s"># OP-02-01-261216-0004 · COMPLIANCE E PLD-FT</div></div>
+    <div class="ccard" style="border-left-color:#22c3ee"><b>Test 551203</b><div class="s">Gestão de Normativos Externos</div><div class="o">Revisar normativa…</div><div class="s"># OP-01-01-261215-0002 · COMPLIANCE E PLD-FT</div></div>
+    <div class="ccard" style="border-left-color:#8b5cf6"><b>Test 330871</b><div class="s">Apontamentos de Auditoria</div><div class="o">Registrar plano de ação…</div><div class="s"># OP-04-01-261214-0007 · AUDITORIA INTERNA</div></div>
+    <div class="ccard" style="border-left-color:#f59e0b"><b>Test 102944</b><div class="s">Gestão de Normativos Internos</div><div class="s"># OP-02-01-261213-0003 · COMPLIANCE E PLD-FT</div></div>
+  </div>`;
+}
+
+function modal(){
+  if(!S.modal) return '';
+  const q = S.q.toLowerCase();
+  let body = '';
+  depts().forEach(d=>{
+    const fl = d.flows.filter(f=>!q || f.action.toLowerCase().includes(q) || d.label.toLowerCase().includes(q));
+    if(!fl.length) return;
+    body += `<div class="mdept">${d.label}</div><div class="mgrid">` + fl.map(f=>
+      `<div class="mcard" data-act="create" data-id="${f.id}">${I.doc}<div><b>${f.action}</b><span>${f.filter}</span></div></div>`).join('') + `</div>`;
+  });
+  return `<div class="overlay" data-act="closeModal"><div class="modal">
+    <div class="mh"><b>Nova operação</b><button class="x" data-act="closeModal" title="Fechar">${I.close}</button></div>
+    <div class="mb"><input id="modalSearch" placeholder="Buscar por processo ou departamento…" value="${esc(S.q)}">${body || '<div class="empty">Nenhum processo encontrado</div>'}</div>
+  </div></div>`;
+}
+
+/* ---------------- Render ---------------- */
+function render(){
+  let nav = '', lastG = '';
+  OPTIONS.forEach((op,i)=>{
+    if(op.group!==lastG){ nav += `<div class="grp">${op.group}</div>`; lastG = op.group; }
+    nav += `<button class="${i===S.opt?'on':''}" data-opt="${i}">${op.title}</button>`;
+  });
+  nav += `<div class="toggles">
+    <label><input type="checkbox" id="tScale" ${S.scale?'checked':''}> Simular mais fluxos</label>
+    <label><input type="checkbox" id="tCol" ${S.collapsed?'checked':''}> Sidebar colapsado</label></div>`;
+  document.getElementById('optsNav').innerHTML = nav;
+
+  const parts = R[OPTIONS[S.opt].key]();
+  const scrollTop = document.querySelector('.scroll')?.scrollTop || 0;
+  document.getElementById('frame').innerHTML =
+    `<aside class="sb ${S.collapsed?'collapsed':''}">
+       <div class="scroll">${topNav()}${parts.top||''}${parts.mid||''}</div>
+       ${parts.bottom||''}
+     </aside>${content(parts.header)}${popover()}${modal()}${S.toast?`<div class="toast">${S.toast}</div>`:''}`;
+  const sc = document.querySelector('.scroll'); if(sc) sc.scrollTop = scrollTop;
+
+  const ps = document.getElementById('popSearch') || document.getElementById('modalSearch');
+  if(ps){ ps.focus(); ps.setSelectionRange(ps.value.length, ps.value.length); }
+}
+
+/* ---------------- Events ---------------- */
+function closeAll(){ S.pop=null; S.anchor=null; S.modal=false; S.q=''; }
+
+document.addEventListener('click', e=>{
+  const optB = e.target.closest('[data-opt]');
+  if(optB){ S.opt = +optB.dataset.opt; closeAll(); render(); return; }
+  if(e.target.matches('input')) return;
+
+  const a = e.target.closest('[data-act]');
+  if(!a){
+    if(e.target.closest('.pop') || e.target.closest('.modal')) return;
+    if(S.pop){ closeAll(); render(); }
+    return;
+  }
+  e.stopPropagation();
+  const act = a.dataset.act, id = a.dataset.id;
+
+  if(act==='toggleF'){ S.openFilters[id] = !S.openFilters[id]; S.pop=null; }
+  else if(act==='toggleA'){ S.openActs[id] = !S.openActs[id]; }
+  else if(act==='pop'){
+    if(S.pop===a.dataset.pop){ closeAll(); }
+    else {
+      const fr = document.getElementById('frame').getBoundingClientRect(), r = a.getBoundingClientRect();
+      S.pop = a.dataset.pop; S.q = '';
+      S.anchor = { place:a.dataset.place, left:r.left-fr.left, right:r.right-fr.left, top:r.top-fr.top, bottom:r.bottom-fr.top };
+    }
+  }
+  else if(act==='chip'){ S.chip = id; }
+  else if(act==='drawer'){ S.drawer = !S.drawer; }
+  else if(act==='modal'){ closeAll(); S.modal = true; }
+  else if(act==='closeModal'){
+    if(e.target.closest('.modal') && !e.target.closest('.x')) return;
+    closeAll();
+  }
+  else if(act==='create'){
+    const f = allFlows().find(x=>x.id===id);
+    closeAll();
+    S.toast = `Abriria o formulário: ${f ? f.action : ''}`;
+    S.recents = [id, ...S.recents.filter(x=>x!==id)];
+    clearTimeout(window._t); window._t = setTimeout(()=>{ S.toast=null; render(); }, 1800);
+  }
+  render();
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='tScale'){ S.scale = e.target.checked; closeAll(); render(); }
+  if(e.target.id==='tCol'){ S.collapsed = e.target.checked; closeAll(); render(); }
+});
+document.addEventListener('input', e=>{
+  if(e.target.id==='popSearch' || e.target.id==='modalSearch'){ S.q = e.target.value; render(); }
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && (S.pop || S.modal)){ closeAll(); render(); } });
+render();
+</script>
+</body>
+</html>
